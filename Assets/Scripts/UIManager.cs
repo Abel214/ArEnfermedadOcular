@@ -12,6 +12,10 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject arPositionCanvas;          // Botones de confirmar/eliminar en AR
     [SerializeField] private GameObject aiCanvas;
 
+    [Header("Menú de modelos")]
+    [Tooltip("Flecha superior que cierra el menú de modelos. Se ve solo mientras el menú está abierto.")]
+    [SerializeField] private GameObject botonCerrarMenu;
+
     [Header("Componentes de Realidad Aumentada")]
     [SerializeField] private GameObject arSessionObj;              // El objeto AR Session
     [SerializeField] private GameObject xrOriginObj;               // El objeto XR Origin (Mobile AR)
@@ -43,6 +47,9 @@ public class UIManager : MonoBehaviour
             itemsMenuCanvas.transform.GetChild(1).transform.DOScale(Vector3.zero, 0.3f);
         }
 
+        if (botonCerrarMenu != null)
+            botonCerrarMenu.SetActive(false);
+
         if (arPositionCanvas != null)
         {
             arPositionCanvas.transform.GetChild(0).transform.DOScale(Vector3.zero, 0.3f);
@@ -70,6 +77,10 @@ public class UIManager : MonoBehaviour
             itemsMenuCanvas.transform.GetChild(1).transform.DOScale(Vector3.one, 0.3f);
             itemsMenuCanvas.transform.GetChild(1).transform.DOMoveY(300, 0.3f);
         }
+
+        // La flecha de regreso del menú de modelos acompaña al panel: solo se ve con el menú abierto.
+        if (botonCerrarMenu != null)
+            botonCerrarMenu.SetActive(true);
     }
 
     private void ActivarArPosition()
@@ -80,6 +91,9 @@ public class UIManager : MonoBehaviour
             itemsMenuCanvas.transform.GetChild(0).transform.DOScale(Vector3.zero, 0.5f);
             itemsMenuCanvas.transform.GetChild(1).transform.DOScale(Vector3.zero, 0.3f);
         }
+
+        if (botonCerrarMenu != null)
+            botonCerrarMenu.SetActive(false);
 
         // Mostrar controles de posición en AR
         if (arPositionCanvas != null)
