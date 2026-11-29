@@ -747,6 +747,7 @@ GameObject:
   - component: {fileID: 474366921}
   - component: {fileID: 474366920}
   - component: {fileID: 474366919}
+  - component: {fileID: 474366923}
   m_Layer: 0
   m_Name: Ollama_Chat_Canvas
   m_TagString: Untagged
@@ -792,16 +793,18 @@ MonoBehaviour:
   toggleButton: {fileID: 2101547597}
   closeButton: {fileID: 106078560}
   clearButton: {fileID: 1546983913}
+  providerDropdown: {fileID: 0}
+  titleText: {fileID: 0}
   inputField: {fileID: 189231852}
   sendButton: {fileID: 1913471712}
-  chatLogText: {fileID: 1685197925}
   scrollRect: {fileID: 862477048}
+  contentRoot: {fileID: 0}
   statusText: {fileID: 1204652545}
   loadingIndicator: {fileID: 1671491254}
-  userPrefix: "<color=#4CAF50><b>T\xFA:</b></color>"
-  assistantPrefix: <color=#2196F3><b>Gemma:</b></color>
-  errorPrefix: <color=#F44336><b>Error:</b></color>
-  systemPrefix: <color=#FF9800><b>Sistema:</b></color>
+  replayIcon: {fileID: 0}
+  appFont: {fileID: 0}
+  showKeyButton: 0
+  showTtsStopButton: 0
 --- !u!114 &474366920
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -866,6 +869,23 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 100
   m_TargetDisplay: 0
+--- !u!114 &474366923
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 474366917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc490d64a82207b41a57d334aff61ef3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResponsiveCanvasScaler
+  referenceResolution: {x: 1080, y: 1920}
+  phoneMatch: 0.5
+  tabletMatch: 1
+  phoneAspect: 0.5625
+  tabletAspect: 0.75
 --- !u!1 &525195059
 GameObject:
   m_ObjectHideFlags: 0
@@ -2236,6 +2256,7 @@ GameObject:
   - component: {fileID: 1264174453}
   - component: {fileID: 1264174452}
   - component: {fileID: 1264174451}
+  - component: {fileID: 1264174455}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2272,12 +2293,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 0
+  m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 800, y: 600}
+  m_ReferenceResolution: {x: 1600, y: 2560}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -2327,6 +2348,23 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1264174455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1264174450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc490d64a82207b41a57d334aff61ef3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResponsiveCanvasScaler
+  referenceResolution: {x: 1600, y: 2560}
+  phoneMatch: 0.5
+  tabletMatch: 1
+  phoneAspect: 0.5625
+  tabletAspect: 0.75
 --- !u!1 &1465502711
 GameObject:
   m_ObjectHideFlags: 0
@@ -3084,6 +3122,9 @@ MonoBehaviour:
   micButton: {fileID: 704177329}
   micButtonImage: {fileID: 704177328}
   micButtonText: {fileID: 1250536340}
+  glyphImage: {fileID: 0}
+  micIdleSprite: {fileID: 0}
+  micRecordingSprite: {fileID: 0}
   idleColor: {r: 0.23, g: 0.49, b: 0.95, a: 1}
   recordingColor: {r: 0.9, g: 0.22, b: 0.21, a: 1}
   processingColor: {r: 0.98, g: 0.6, b: 0.08, a: 1}
@@ -3176,6 +3217,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78e499c59f8339a42a32bb9e560cc97a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OllamaIntegration.OllamaChatManager
+  provider: 0
+  geminiModel: gemini-flash-latest
+  geminiApiKeyEnvVar: GEMINI_API_KEY
+  geminiMaxOutputTokens: 1024
   baseUrl: http://127.0.0.1:11434
   modelName: gemma3:4b
   timeoutSeconds: 600
