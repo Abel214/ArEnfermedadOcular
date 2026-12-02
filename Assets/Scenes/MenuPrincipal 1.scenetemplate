@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 13966, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: MenuPrincipal 1
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.SceneTemplate.SceneTemplateAsset
+  templateScene: {fileID: 102900000, guid: 50bf12bef9b6a9542bcf222dc5c4dc78, type: 3}
+  templateName: 
+  description: 
+  preview: {fileID: 0}
+  dependencies:
+  - dependency: {fileID: 8400000, guid: 63dee9253434cf744aa225c4d1effa51, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: 355ececcbaae6014f9a5c78dc0a356ba, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 32900000, guid: 830a85c02782455449fe6f32dc77b46b, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 32900000, guid: 92e3f490b5bc9bf41aa037f1405ebba0, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: 3028dc075ba8c584d9bc7d1e0255e038, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: 0094bbbff964e4241a5597e64c3680f9, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 2fd6421f253b4ef1a19526541f9ffc0c, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: bc68c4096490ab9478407c7f49abe883, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 57204a4d48a34436b84428520c438363, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 0b192f1164ecca349bb4b9c30f58ebd2, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: d5bf4177867634cfcbba66115df16d52, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 215687feeab0b7445b4a1cd86c82c2e1, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: a6fed2b11a7a8f04da7f09e3a3cb9453, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 082e5667ab5d47446a49c2b9048e3be9, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: cd480317b089b78479d6852cf0721483, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 41c71a9d94b693c44be20736f0c69ee1, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 12800000, guid: fd8c5c49ef987c447b5638f8a1220415, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: ef70a67b36a966d4ea363d39e867b048, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2100000, guid: 401cee700540f4b4f97fac79b3b87ba1, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: ee148e281f3c41c5b4ff5f8a5afe5a6c, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 32900000, guid: e9a85cf141b74234d8e4b49dc6728783, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 32900000, guid: 8d78fea6195295845b28f4947ccb3ddc, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 8400000, guid: bd708d0c668cf9e4aabc309af71f35d3, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: c924cc5f2e945438c8b689caa5d7439f, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 2800000, guid: 0686daae989bd26409c470e9fb9b5e33, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: -944628639613478452, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 2800000, guid: 757ab20c6cd3d1045a82d882455fa309, type: 3}
+    instantiationMode: 0
+  - dependency: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
+    instantiationMode: 1
+  - dependency: {fileID: 11400000, guid: 3c89289f5ffb9c347bbb4d0da32f92df, type: 2}
+    instantiationMode: 1
+  templatePipeline: {fileID: 0}
+  badge: {fileID: 0}
+  addToDefaults: 0

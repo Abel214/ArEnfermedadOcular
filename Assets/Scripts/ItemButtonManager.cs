@@ -36,8 +36,8 @@ public class ItemButtonManager : MonoBehaviour
         button.onClick.AddListener(GameManager.instance.ArPosition);
         button.onClick.AddListener(Create3DModel);
 
-        interactionManager = FindFirstObjectByType<ARInteractionManager>();
-        medicalAI = FindFirstObjectByType<ARMedicalAI>(); // ← NUEVO
+        interactionManager = FindAnyObjectByType<ARInteractionManager>();
+        medicalAI = FindAnyObjectByType<ARMedicalAI>(); // ← NUEVO
     }
 
     public void Create3DModel()
@@ -49,6 +49,12 @@ public class ItemButtonManager : MonoBehaviour
         if (medicalAI != null && itemData != null)
         {
             medicalAI.SetCurrentItem(itemData, instance);
+        }
+
+        // Modelo activo para el chat contextual (Ollama/Gemini)
+        if (interactionManager != null && itemData != null)
+        {
+            interactionManager.SetActiveItem(itemData, instance);
         }
     }
 }

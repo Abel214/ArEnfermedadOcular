@@ -97,3 +97,43 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# VS Code directory & solution files
+.vscode/
+*.slnx
+
+# Android Native / IL2CPP intermediate build files
+.utmp/
+/[Aa]ssets/.utmp/
+
+# Unity Build artifacts & Burst debugging
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+
+# Credenciales locales (nunca subir claves)
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# Archivo con API key de depuración (nunca subir)
+/[Aa]ssets/[Ss]cripts/DebugSecrets.cs
+/[Aa]ssets/[Ss]cripts/DebugSecrets.cs.meta
+
+
+# Artefactos locales de build y archivos generados por Unity
+/[Aa]pks/
+/QCAR/
+/UIElementsSchema/
+/UpgradeLog*.htm
+/Temp.txt
+__pycache__/
+*.py[cod]
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

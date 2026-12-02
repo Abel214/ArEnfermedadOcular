@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -21,6 +22,12 @@ public class ARInteractionManager : MonoBehaviour
 
     [Header("Configuración de Rotación")]
     [SerializeField] private float rotationSensitivity = 1f; // Sensibilidad de rotación
+    [SerializeField] private float vozRotacionGrados = 30f;   // Grados que gira el modelo por cada comando de voz
+
+    [Header("Configuración de Colocación")]
+    [SerializeField] private float alturaSobrePlano = 0.15f;   // flota sobre el plano
+    [SerializeField] private float distanciaSinPlano = 0.8f;   // si no hay plano, a 80 cm de la cámara
+    [SerializeField] private float offsetFrenteY = 0f;         // ajusta 0, 90, 180 o 270 según el frente de tu modelo
 
     private ARRaycastManager aRRaycastManager;
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
@@ -42,7 +49,27 @@ public class ARInteractionManager : MonoBehaviour
         {
             item3Dmodel = value;
             isPlacingMode = true;
+            FindAnyObjectByType<ModeloHelpText>()?.MostrarTexto();
         }
+    }
+
+    /// <summary>
+    /// Modelo médico activo (vista externa o anatomía) y evento de cambio.
+    /// Lo usa el chat para contextualizar sus respuestas.
+    /// </summary>
+    public Item ActiveItem { get; private set; }
+    public event Action<Item> ActiveItemChanged;
+
+    public void SetActiveItem(Item item, GameObject instance)
+    {
+        ActiveItem = item;
+        ActiveItemChanged?.Invoke(item);
+    }
+
+    public void ClearActiveItem()
+    {
+        ActiveItem = null;
+        ActiveItemChanged?.Invoke(null);
     }
 
     void OnEnable()
@@ -58,7 +85,6 @@ public class ARInteractionManager : MonoBehaviour
     void Start()
     {
         aRRaycastManager = FindAnyObjectByType<ARRaycastManager>();
-        GameManager.instance.OnMainMenu += SetItemPosition;
     }
 
     void Update()
@@ -69,12 +95,21 @@ public class ARInteractionManager : MonoBehaviour
         if (isPlacingMode && item3Dmodel != null)
         {
             Vector2 middlePointScreen = new Vector2(Screen.width / 2, Screen.height / 2);
+            Transform cam = aRCamera != null ? aRCamera.transform : Camera.main.transform;
 
-            if (aRRaycastManager.Raycast(middlePointScreen, hits, TrackableType.Planes))
-            {
-                item3Dmodel.transform.position = hits[0].pose.position;
-                item3Dmodel.transform.rotation = hits[0].pose.rotation;
-            }
+            Vector3 pos;
+            if (aRRaycastManager != null && aRRaycastManager.Raycast(middlePointScreen, hits, TrackableType.Planes))
+                pos = hits[0].pose.position + Vector3.up * alturaSobrePlano;
+            else
+                pos = cam.position + cam.forward * distanciaSinPlano; // fallback delante de la cámara
+
+            item3Dmodel.transform.position = pos;
+
+            // Orientar el frente del modelo hacia la cámara (solo eje Y)
+            Vector3 dir = cam.position - pos;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.0001f)
+                item3Dmodel.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, offsetFrenteY, 0f);
 
             if (Touch.activeFingers.Count > 0)
             {
@@ -82,7 +117,7 @@ public class ARInteractionManager : MonoBehaviour
                 if (touch.phase == TouchPhase.Began && !IsTapOverUI(touch.screenPosition))
                 {
                     isPlacingMode = false;
-                    Debug.Log("Objeto colocado");
+                    Debug.Log("Objeto colocado temporalmente en el plano.");
                 }
             }
             return;
@@ -109,7 +144,8 @@ public class ARInteractionManager : MonoBehaviour
                     itemSelect = null;
                     isDragging = true;
                     lastTouchPosition = touchPosition;
-                    GameManager.instance.ArPosition();
+                    if (GameManager.instance != null)
+                        GameManager.instance.ArPosition();
                     Debug.Log("Objeto seleccionado: " + item3Dmodel.name);
                 }
             }
@@ -170,7 +206,7 @@ public class ARInteractionManager : MonoBehaviour
                 float deltaY = (touchPosition.y - lastTouchPosition.y) * verticalSensitivity;
 
                 // Mover en el plano XZ usando raycast
-                if (aRRaycastManager.Raycast(touchPosition, hits, TrackableType.Planes))
+                if (aRRaycastManager != null && aRRaycastManager.Raycast(touchPosition, hits, TrackableType.Planes))
                 {
                     Vector3 newPosition = hits[0].pose.position;
 
@@ -202,6 +238,7 @@ public class ARInteractionManager : MonoBehaviour
 
     public bool IsTapOverUI(Vector2 touchPosition)
     {
+        if (EventSystem.current == null) return false;
         PointerEventData eventData = new PointerEventData(EventSystem.current);
         eventData.position = touchPosition;
         List<RaycastResult> result = new List<RaycastResult>();
@@ -211,12 +248,22 @@ public class ARInteractionManager : MonoBehaviour
 
     private bool IsTapOver3DModel(Vector2 touchPosition)
     {
+        if (aRCamera == null) return false;
         Ray ray = aRCamera.ScreenPointToRay(touchPosition);
         if (Physics.Raycast(ray, out RaycastHit hit3DModel))
         {
-            if (hit3DModel.transform.CompareTag("Item"))
+            // Subir hasta la raíz del modelo (el padre más alto con tag "Item")
+            Transform t = hit3DModel.transform;
+            Transform raiz = null;
+            while (t != null)
             {
-                itemSelect = hit3DModel.transform.gameObject;
+                if (t.CompareTag("Item")) raiz = t;
+                t = t.parent;
+            }
+
+            if (raiz != null)
+            {
+                itemSelect = raiz.gameObject;
                 return true;
             }
         }
@@ -227,10 +274,25 @@ public class ARInteractionManager : MonoBehaviour
     {
         if (item3Dmodel != null)
         {
-            item3Dmodel = null;
             isDragging = false;
             isPlacingMode = false;
-            Debug.Log("Posición confirmada");
+
+            GameObject arPositionCanvasObj = GameObject.Find("ARPositionCanvas");
+            if (arPositionCanvasObj != null)
+            {
+                // Ocultar solo los botones de confirmar/rechazar (hijos 0 y 1),
+                // sin desactivar el canvas completo: si se desactiva el canvas,
+                // al colocar el siguiente modelo los botones ya no reaparecen
+                // (GameObject.Find no encuentra objetos inactivos).
+                arPositionCanvasObj.transform.GetChild(0).gameObject.SetActive(false);
+                arPositionCanvasObj.transform.GetChild(1).gameObject.SetActive(false);
+            }
+
+            // Avisar al HUD que el modelo ya quedó fijado: habilita los botones
+            // de eliminar/captura y el toque en pantalla para volver a mostrarlos.
+            FindAnyObjectByType<ARHUDManager>()?.OnModeloColocado();
+
+            Debug.Log("Posición del modelo aprobada y fijada correctamente en el entorno AR.");
         }
     }
 
@@ -238,24 +300,53 @@ public class ARInteractionManager : MonoBehaviour
     {
         if (item3Dmodel != null)
         {
-            Destroy(item3Dmodel);
+            // Asegurar que se destruye la raíz completa
+            Transform raiz = item3Dmodel.transform;
+            while (raiz.parent != null && raiz.parent.CompareTag("Item"))
+                raiz = raiz.parent;
+
+            Destroy(raiz.gameObject);
             item3Dmodel = null;
         }
+
+        itemSelect = null;
         isDragging = false;
         isPlacingMode = false;
-        GameManager.instance.MainMenu();
+        ClearActiveItem();
+
+        // Resetear el HUD: al eliminarse el modelo, los botones de
+        // eliminar/captura se ocultan y el toque no debe volver a mostrarlos
+        // hasta que se coloque y apruebe otro modelo.
+        FindAnyObjectByType<ARHUDManager>()?.OnModeloEliminado();
+
+        if (GameManager.instance != null)
+            GameManager.instance.ItemsMenu();
     }
+
+    // NUEVA FUNCIONALIDAD: Rotar el modelo mediante comandos de voz (Izquierda / Derecha)
+    public void RotarModeloPorVoz(float direccion)
+    {
+        if (item3Dmodel != null)
+        {
+            item3Dmodel.transform.Rotate(0, direccion * vozRotacionGrados, 0, Space.World);
+            Debug.Log("Rotando modelo fijado por voz: " + (direccion > 0 ? "Derecha" : "Izquierda"));
+        }
+        else
+        {
+            Debug.LogWarning("No hay ningún modelo activo para rotar por voz.");
+        }
+    }
+
     public void ColocarPorNombre(string nombre)
     {
-        // Buscar entre todos los botones generados
-        ItemButtonManager[] botones = FindObjectsByType<ItemButtonManager>();
+        ItemButtonManager[] botones = FindObjectsByType<ItemButtonManager>(FindObjectsSortMode.None);
         foreach (var boton in botones)
         {
-            // Buscar por el nombre del item que tiene asignado
             if (boton.GetItemName().ToLower().Contains(nombre.ToLower()))
             {
                 boton.Create3DModel();
-                GameManager.instance.ArPosition();
+                if (GameManager.instance != null)
+                    GameManager.instance.ArPosition();
                 return;
             }
         }
@@ -264,6 +355,6 @@ public class ARInteractionManager : MonoBehaviour
 
     public void EliminarModelo()
     {
-        DeleteItem(); // Ya tienes este método
+        DeleteItem();
     }
 }

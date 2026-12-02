@@ -8,6 +8,8 @@ public class AndroidVoiceRecognizer : MonoBehaviour
 
     private AndroidJavaObject speechRecognizer;
     private bool isListening = false;
+    private bool sesionActiva = false; // Controla si el usuario activó la escucha manualmente
+    private bool avisoEditorMostrado = false;
 
     void Awake()
     {
@@ -16,22 +18,63 @@ public class AndroidVoiceRecognizer : MonoBehaviour
             Permission.RequestUserPermission(Permission.Microphone);
     }
 
+    void Start()
+    {
+        // El micrófono arranca apagado por defecto, esperando la interacción del usuario.
+        Debug.Log("=== AndroidVoiceRecognizer en espera de interacción del usuario ===");
+    }
+
+    public void IniciarEscuchaManual()
+    {
+        sesionActiva = true;
+        StartListening();
+    }
+
+    public void DetenerEscuchaManual()
+    {
+        sesionActiva = false;
+        StopListeningNative();
+    }
+
+    private void StopListeningNative()
+    {
+        speechRecognizer?.Call("stopListening");
+        speechRecognizer?.Call("destroy");
+        speechRecognizer = null;
+        isListening = false;
+    }
+
     public void StartListening()
     {
-        if (isListening) return;
+        if (!sesionActiva || isListening) return;
+
+#if !UNITY_ANDROID || UNITY_EDITOR
+        // El SpeechRecognizer nativo solo existe en el dispositivo Android.
+        // En el Editor (o en escritorio) no hay currentActivity y AndroidJNI
+        // lanza "Field currentActivity ... not found".
+        if (!avisoEditorMostrado)
+        {
+            Debug.Log("[AndroidVoiceRecognizer] Reconocimiento nativo omitido: solo funciona en Android.");
+            avisoEditorMostrado = true;
+        }
+        return;
+#endif
+
         isListening = true;
-        Debug.Log("=== INICIANDO ESCUCHA DIRECTA ===");
+        Debug.Log("=== INICIANDO ESCUCHA MANUAL ===");
 
         AndroidJavaClass unityPlayer =
             new AndroidJavaClass("com.unity3d.player.UnityPlayer");
         AndroidJavaObject activity =
             unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
 
-        // Crear SpeechRecognizer en el hilo principal de Android
         activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
         {
             try
             {
+                speechRecognizer?.Call("destroy");
+                speechRecognizer = null;
+
                 AndroidJavaClass srClass =
                     new AndroidJavaClass("android.speech.SpeechRecognizer");
                 speechRecognizer = srClass.CallStatic<AndroidJavaObject>(
@@ -46,17 +89,24 @@ public class AndroidVoiceRecognizer : MonoBehaviour
                 intent.Call<AndroidJavaObject>("putExtra",
                     "android.speech.extra.LANGUAGE_MODEL", "free_form");
                 intent.Call<AndroidJavaObject>("putExtra",
-                    "android.speech.extra.LANGUAGE", "es-EC");
+                    "android.speech.extra.LANGUAGE", "es");
                 intent.Call<AndroidJavaObject>("putExtra",
                     "android.speech.extra.MAX_RESULTS", 3);
+                intent.Call<AndroidJavaObject>("putExtra",
+                    "android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1500);
+                intent.Call<AndroidJavaObject>("putExtra",
+                    "android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1500);
 
                 speechRecognizer.Call("startListening", intent);
-                Debug.Log("SpeechRecognizer escuchando...");
+                Debug.Log("Escuchando activamente...");
             }
             catch (System.Exception e)
             {
-                Debug.LogError("Error SpeechRecognizer: " + e.Message);
+                Debug.LogError("Error: " + e.Message);
                 isListening = false;
+                if (sesionActiva)
+                    UnityMainThreadDispatcher.Instance()
+                        .Enqueue(() => Invoke("StartListening", 1f));
             }
         }));
     }
@@ -64,28 +114,44 @@ public class AndroidVoiceRecognizer : MonoBehaviour
     public void OnResultReceived(string text)
     {
         isListening = false;
-        Debug.Log("✅ Comando: " + text);
+        Debug.Log("✅ Comando reconocido: " + text);
         OnCommandRecognized?.Invoke(text.ToLower().Trim());
 
-        // Destruir recognizer para liberar recursos
-        speechRecognizer?.Call("destroy");
-        speechRecognizer = null;
+        // Si la sesión sigue activa por el usuario, vuelve a escuchar para el siguiente comando
+        if (sesionActiva)
+            UnityMainThreadDispatcher.Instance()
+                .Enqueue(() => Invoke("StartListening", 0.5f));
     }
 
     public void OnErrorReceived(int errorCode)
     {
         isListening = false;
-        Debug.LogWarning("Error reconocimiento: " + errorCode);
-        speechRecognizer?.Call("destroy");
-        speechRecognizer = null;
+        Debug.LogWarning("Error de reconocimiento: " + errorCode);
+
+        // Reintentar si el usuario mantiene la sesión activa y no es error de permisos
+        if (sesionActiva && errorCode != 9)
+            UnityMainThreadDispatcher.Instance()
+                .Enqueue(() => Invoke("StartListening", 1f));
     }
 
     void OnDestroy()
     {
-        speechRecognizer?.Call("destroy");
+        sesionActiva = false;
+        StopListeningNative();
+    }
+
+    void OnApplicationPause(bool pause)
+    {
+        if (pause)
+        {
+            StopListeningNative();
+        }
     }
 }
 
+// ==========================================
+// CLASE AUXILIAR PARA ESCUCHAR EVENTOS NATIVOS
+// ==========================================
 public class SpeechListener : AndroidJavaProxy
 {
     private AndroidVoiceRecognizer recognizer;
@@ -105,7 +171,7 @@ public class SpeechListener : AndroidJavaProxy
         }
         catch (System.Exception e)
         {
-            Debug.LogError("Error parseando resultado: " + e.Message);
+            Debug.LogError("Error: " + e.Message);
         }
     }
 
@@ -115,7 +181,7 @@ public class SpeechListener : AndroidJavaProxy
             .Enqueue(() => recognizer.OnErrorReceived(error));
     }
 
-    public void onReadyForSpeech(AndroidJavaObject p) { }
+    public void onReadyForSpeech(AndroidJavaObject p) { Debug.Log("Listo para escuchar"); }
     public void onBeginningOfSpeech() { }
     public void onRmsChanged(float r) { }
     public void onBufferReceived(AndroidJavaObject b) { }
