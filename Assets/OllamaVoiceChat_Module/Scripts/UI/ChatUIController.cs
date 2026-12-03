@@ -40,6 +40,20 @@ namespace OllamaUI
         [Tooltip("Si está en OFF, el botón 'Clave' del chat se oculta y la app usa la clave de fábrica de GeminiKeyStore.")]
         [SerializeField] private bool showKeyButton = false;
 
+        [Header("Botón PARAR Voz (TTS)")]
+        [Tooltip("Si está en OFF, el botón PARAR no se crea; la voz se silencia por comando de voz ('silencio'/'callar'/'detener'/'basta').")]
+        [SerializeField] private bool showTtsStopButton = false;
+
+        // Botón PARAR/VOZ: interrumpe la voz del asistente (TTS). Se crea por código.
+        private OllamaVoice.TextToSpeechService ttsService;
+        private GameObject ttsStopButton;
+        private TMP_Text ttsStopLabel;
+
+        // Botón de parada dentro de cada burbuja del asistente (junto al de
+        // reproducir). Solo se muestra en la burbuja que se está reproduciendo.
+        private readonly Dictionary<GameObject, GameObject> bubbleStopButtons = new Dictionary<GameObject, GameObject>();
+        private GameObject speakingBubble;
+
         // Panel de clave Gemini (se crea en tiempo de ejecución, no en la escena)
         private GameObject keyPanel;
         private TMP_InputField keyInput;
@@ -169,6 +183,8 @@ namespace OllamaUI
             RefreshTitle();
             UpdateStatus("Listo");
             AddAssistantBubble("Hola, ¿en qué te ayudo?");
+            EnsureTtsService();
+            CreateTtsStopButton();
         }
 
         /// <summary>
@@ -189,6 +205,8 @@ namespace OllamaUI
             }
 
             bubbles.Clear();
+            bubbleStopButtons.Clear();
+            speakingBubble = null;
         }
 
         private void OnDestroy()
@@ -197,6 +215,107 @@ namespace OllamaUI
             {
                 chatManager.ProviderChanged -= HandleProviderChanged;
                 chatManager.ActiveModelChanged -= HandleActiveModelChanged;
+            }
+
+            if (ttsService != null)
+            {
+                ttsService.OnSpeechStarted -= HandleTtsStateChanged;
+                ttsService.OnSpeechFinished -= HandleTtsStateChanged;
+            }
+        }
+
+        // ── Botón PARAR/VOZ (interrumpir al asistente) ─────────
+        private void EnsureTtsService()
+        {
+            if (ttsService == null)
+            {
+                ttsService = FindAnyObjectByType<OllamaVoice.TextToSpeechService>(FindObjectsInactive.Include);
+            }
+
+            if (ttsService != null)
+            {
+                ttsService.OnSpeechStarted -= HandleTtsStateChanged;
+                ttsService.OnSpeechStarted += HandleTtsStateChanged;
+                ttsService.OnSpeechFinished -= HandleTtsStateChanged;
+                ttsService.OnSpeechFinished += HandleTtsStateChanged;
+            }
+        }
+
+        private void HandleTtsStateChanged()
+        {
+            UpdateTtsButtonVisual();
+            UpdateBubbleStopButtons();
+        }
+
+        private void CreateTtsStopButton()
+        {
+            if (!showTtsStopButton) return;
+            if (chatPanel == null || ttsStopButton != null) return;
+
+            GameObject go = new GameObject("TtsStopButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(chatPanel.transform, false);
+            go.transform.SetAsLastSibling();
+
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(14f, 134f);
+            rect.sizeDelta = new Vector2(110f, 92f);
+            var img = go.GetComponent<Image>();
+            img.color = new Color(0.10f, 0.16f, 0.22f, 0.95f);
+            Round(go, 18f);
+
+            var btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(OnTtsStopButtonClicked);
+
+            GameObject labelObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            labelObj.transform.SetParent(go.transform, false);
+            var label = labelObj.GetComponent<TextMeshProUGUI>();
+            Stretch(label.rectTransform);
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 34;
+            label.color = Color.white;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            if (appFont != null) label.font = appFont;
+
+            ttsStopLabel = label;
+            ttsStopButton = go;
+            UpdateTtsButtonVisual();
+        }
+
+        private void UpdateTtsButtonVisual()
+        {
+            bool speaking = ttsService != null && ttsService.IsSpeaking;
+
+            if (ttsStopLabel != null)
+            {
+                ttsStopLabel.text = speaking ? "PARAR" : "VOZ";
+                ttsStopLabel.color = speaking ? new Color(1f, 0.75f, 0.7f, 1f) : Color.white;
+            }
+
+            if (ttsStopButton != null)
+            {
+                ttsStopButton.GetComponent<Image>().color = speaking
+                    ? new Color(0.55f, 0.13f, 0.13f, 0.95f)
+                    : new Color(0.10f, 0.16f, 0.22f, 0.95f);
+            }
+        }
+
+        private void OnTtsStopButtonClicked()
+        {
+            EnsureTtsService();
+            if (ttsService == null)
+            {
+                UpdateStatus("Servicio de voz no disponible.");
+                return;
+            }
+
+            if (ttsService.IsSpeaking)
+            {
+                ttsService.Stop();
+                UpdateStatus("Voz silenciada");
             }
         }
 
@@ -218,12 +337,17 @@ namespace OllamaUI
             }
         }
 
-        public void OpenChatPanel()
+        /// <summary>
+        /// Abre el panel del chat. activateInput=false evita abrir el teclado
+        /// en pantalla (útil al abrir por comando de voz: el teclado roba el
+        /// foco de audio y mata la sesión de reconocimiento nativa).
+        /// </summary>
+        public void OpenChatPanel(bool activateInput = true)
         {
             if (chatPanel != null)
             {
                 chatPanel.SetActive(true);
-                if (inputField != null)
+                if (activateInput && inputField != null)
                 {
                     inputField.ActivateInputField();
                 }
@@ -303,6 +427,8 @@ namespace OllamaUI
                 if (b != null) Destroy(b);
             }
             bubbles.Clear();
+            bubbleStopButtons.Clear();
+            speakingBubble = null;
             AddAssistantBubble("Historial reiniciado. ¿En qué te ayudo?");
         }
 
@@ -788,6 +914,10 @@ providerDropdown.SetValueWithoutNotify((int)chatManager.Provider);
             if (row == null) return;
             AddBubbleText(bubble, text, TextAlignmentOptions.TopLeft);
             AddReplayButton(bubble, text);
+            AddStopVoiceButton(bubble);
+            // La respuesta recién creada es la que el asistente va a leer en voz
+            // alta a continuación: su botón de parada es el que debe aparecer.
+            speakingBubble = bubble;
             StartCoroutine(FitBubbleNextFrame(row, bubble, true));
             ScrollToBottom();
         }
@@ -829,9 +959,103 @@ providerDropdown.SetValueWithoutNotify((int)chatManager.Provider);
             string captured = text;
             replayObj.GetComponent<Button>().onClick.AddListener(() =>
             {
+                // Si el usuario re-reproduce una burbuja concreta, el botón de
+                // parada se muestra en esa burbuja.
+                speakingBubble = bubble;
                 var voice = FindAnyObjectByType<OllamaVoice.VoiceChatController>(FindObjectsInactive.Include);
                 if (voice != null) voice.SpeakText(captured);
             });
+        }
+
+        // ── Botón de parada de voz dentro de la burbuja ─────────
+        private void AddStopVoiceButton(GameObject bubble)
+        {
+            GameObject stopObj = new GameObject("StopVoice", typeof(RectTransform), typeof(Image), typeof(Button));
+            stopObj.transform.SetParent(bubble.transform, false);
+
+            var rect = stopObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            // A la derecha del botón de reproducir (64 + separación).
+            rect.anchoredPosition = new Vector2(BubblePadX + 76f, BubblePadY);
+            rect.sizeDelta = new Vector2(64f, 64f);
+
+            var img = stopObj.GetComponent<Image>();
+            img.color = new Color(0.62f, 0.16f, 0.16f, 1f);
+            Round(stopObj, 32f);
+
+            // Icono de pausa: dos barras blancas (sin depender de sprites/fuentes).
+            CreatePauseBar(stopObj.transform, -9f);
+            CreatePauseBar(stopObj.transform, 9f);
+
+            var btn = stopObj.GetComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(OnBubbleStopVoiceClicked);
+
+            stopObj.SetActive(false);
+            bubbleStopButtons[bubble] = stopObj;
+        }
+
+        private void CreatePauseBar(Transform parent, float xOffset)
+        {
+            GameObject bar = new GameObject("PauseBar", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(parent, false);
+
+            var rect = bar.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(xOffset, 0f);
+            rect.sizeDelta = new Vector2(7f, 26f);
+
+            bar.GetComponent<Image>().color = Color.white;
+        }
+
+        private void OnBubbleStopVoiceClicked()
+        {
+            EnsureTtsService();
+            if (ttsService != null && ttsService.IsSpeaking)
+            {
+                ttsService.Stop();
+                UpdateStatus("Voz silenciada");
+            }
+            else
+            {
+                UpdateStatus("Listo");
+            }
+
+            UpdateBubbleStopButtons();
+        }
+
+        /// <summary>
+        /// Muestra el botón de parada solo en la burbuja que se está
+        /// reproduciendo y lo oculta en el resto (y cuando no hay voz).
+        /// </summary>
+        private void UpdateBubbleStopButtons()
+        {
+            bool speaking = ttsService != null && ttsService.IsSpeaking;
+
+            List<GameObject> stale = null;
+            foreach (var kv in bubbleStopButtons)
+            {
+                if (kv.Key == null || kv.Value == null)
+                {
+                    if (stale == null) stale = new List<GameObject>();
+                    stale.Add(kv.Key);
+                    continue;
+                }
+
+                bool visible = speaking && kv.Key == speakingBubble;
+                if (kv.Value.activeSelf != visible)
+                    kv.Value.SetActive(visible);
+            }
+
+            if (stale != null)
+            {
+                foreach (var key in stale)
+                    bubbleStopButtons.Remove(key);
+            }
         }
 
         private IEnumerator FitBubbleNextFrame(GameObject row, GameObject bubble, bool hasReplay)
