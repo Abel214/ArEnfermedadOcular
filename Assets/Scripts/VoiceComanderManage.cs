@@ -182,6 +182,11 @@ public class VoiceComanderManage : MonoBehaviour
             chatUI.CloseChatPanel();
         else
             Debug.LogWarning("No se encontró Ollama_Chat_Canvas (ChatUIController).");
+
+        // En modo voz, reactivar la escucha de comandos tras cerrar el chat.
+        if (ModoInteraccionStore.EsModoVoz && AndroidVoiceRecognizer.Instance != null)
+            UnityMainThreadDispatcher.Instance().Enqueue(() =>
+                AndroidVoiceRecognizer.Instance.IniciarEscuchaManual());
     }
 
     IEnumerator VolverAlMenu()
@@ -220,6 +225,7 @@ public class VoiceComanderManage : MonoBehaviour
 
     void OnDestroy()
     {
-        AndroidVoiceRecognizer.Instance.OnCommandRecognized -= ProcesarComando;
+        if (AndroidVoiceRecognizer.Instance != null)
+            AndroidVoiceRecognizer.Instance.OnCommandRecognized -= ProcesarComando;
     }
 }

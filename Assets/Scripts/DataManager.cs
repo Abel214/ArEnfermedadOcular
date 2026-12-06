@@ -10,13 +10,30 @@ public class DataManager : MonoBehaviour
     [SerializeField] private GameObject buttonContainer;
     [SerializeField] private ItemButtonManager itemButtonManager;
 
+    private bool botonesCreados;
+
     void Start()
     {
-        GameManager.instance.OnItemsMenu += CreateButton;
+        if (!botonesCreados)
+            GameManager.instance.OnItemsMenu += CreateButton;
+    }
+
+    /// <summary>
+    /// Crea los botones de modelos sin abrir el menú. Se usa en modo voz para que
+    /// los comandos como "catarata" funcionen desde el inicio.
+    /// </summary>
+    public void EnsureButtonsCreated()
+    {
+        CreateButton();
     }
 
     public void CreateButton()
     {
+        if (botonesCreados)
+            return;
+
+        botonesCreados = true;
+
         foreach (var item in items)
         {
             ItemButtonManager itemButton;
