@@ -36,6 +36,35 @@ public class AndroidVoiceRecognizer : MonoBehaviour
         StopListeningNative();
     }
 
+    public bool SesionActiva => sesionActiva;
+    public bool EstaEscuchando => isListening;
+
+    /// <summary>
+    /// Arranca la escucha sin intervención del usuario (modo "Puro comando de voz").
+    /// Espera a que el permiso de micrófono esté concedido antes de iniciar.
+    /// </summary>
+    public void IniciarEscuchaAuto()
+    {
+        StartCoroutine(IniciarEscuchaAutoRutina());
+    }
+
+    private System.Collections.IEnumerator IniciarEscuchaAutoRutina()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        float t = 0f;
+        while (!Permission.HasUserAuthorizedPermission(Permission.Microphone) && t < 5f)
+        {
+            t += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        if (Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            IniciarEscuchaManual();
+#else
+        yield break;
+#endif
+    }
+
     private void StopListeningNative()
     {
         speechRecognizer?.Call("stopListening");
@@ -128,8 +157,20 @@ public class AndroidVoiceRecognizer : MonoBehaviour
         isListening = false;
         Debug.LogWarning("Error de reconocimiento: " + errorCode);
 
-        // Reintentar si el usuario mantiene la sesión activa y no es error de permisos
-        if (sesionActiva && errorCode != 9)
+        // Error 9 = ERROR_INSUFFICIENT_PERMISSIONS: pedir permiso y reintentar.
+        if (errorCode == 9)
+        {
+            if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
+                Permission.RequestUserPermission(Permission.Microphone);
+
+            if (sesionActiva)
+                UnityMainThreadDispatcher.Instance()
+                    .Enqueue(() => Invoke("StartListening", 2f));
+            return;
+        }
+
+        // Reintentar si el usuario mantiene la sesión activa.
+        if (sesionActiva)
             UnityMainThreadDispatcher.Instance()
                 .Enqueue(() => Invoke("StartListening", 1f));
     }
@@ -145,6 +186,11 @@ public class AndroidVoiceRecognizer : MonoBehaviour
         if (pause)
         {
             StopListeningNative();
+        }
+        else if (sesionActiva)
+        {
+            // Al volver del segundo plano, reanudar la escucha si seguía activa.
+            StartListening();
         }
     }
 }

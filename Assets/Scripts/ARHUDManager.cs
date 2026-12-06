@@ -23,6 +23,7 @@ public class ARHUDManager : MonoBehaviour
     public Color colorEscuchando; // Color activo / escuchando
 
     private bool modeloColocado = false;
+    private bool modoVoz = false;
     private Coroutine ocultarCoroutine;
 
     void Start()
@@ -33,6 +34,16 @@ public class ARHUDManager : MonoBehaviour
         {
             textoGuia.DOFade(0.4f, 0.5f); // texto sutil
         }
+    }
+
+    // Modo de interacción
+    public void AplicarModo(bool esModoVoz)
+    {
+        modoVoz = esModoVoz;
+
+        // En modo voz no se muestran botones secundarios al tocar la pantalla.
+        if (modoVoz)
+            OcultarBotonesSecundarios(false);
     }
 
     // ─── MICRÓFONO TOCADO ────────────────────────
@@ -96,6 +107,8 @@ public class ARHUDManager : MonoBehaviour
     // ─── MOSTRAR BOTONES SECUNDARIOS ─────────────
     public void MostrarBotonesSecundarios()
     {
+        if (modoVoz) return;
+
         if (ocultarCoroutine != null)
             StopCoroutine(ocultarCoroutine);
 
@@ -158,6 +171,8 @@ public class ARHUDManager : MonoBehaviour
     // ─── TOQUE EN PANTALLA → mostrar botones ─────
     void Update()
     {
+        if (modoVoz) return;
+
         if (modeloColocado && Touch.activeFingers.Count > 0)
         {
             if (Touch.activeFingers[0].currentTouch.phase == UnityEngine.InputSystem.TouchPhase.Began)

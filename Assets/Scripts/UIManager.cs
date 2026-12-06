@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class UIManager : MonoBehaviour
 {
@@ -20,6 +22,21 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject arSessionObj;              // El objeto AR Session
     [SerializeField] private GameObject xrOriginObj;               // El objeto XR Origin (Mobile AR)
 
+    [Header("Modo de interacción")]
+    [Tooltip("Botón de volver con flecha (arriba a la izquierda). Se oculta en modo voz.")]
+    [SerializeField] private GameObject botonVolverInicio;
+    [Tooltip("Botón del ojo / mostrar modelos (abajo a la izquierda). Se oculta en modo voz.")]
+    [SerializeField] private GameObject botonMostrarModelos;
+    [Tooltip("Controlador visual del micrófono para sincronizar su estado con la escucha automática.")]
+    [SerializeField] private BotonMicrofonoController botonMicrofono;
+    [Tooltip("Texto guía de la vista inicial (Txt_instrucciones).")]
+    [SerializeField] private TMP_Text textoGuia;
+    [SerializeField, TextArea(2, 4)] private string guiaModoBotones =
+        "Presione el ícono del micrófono y diga: «Mostrar modelos», o haga click en el ícono del ojo";
+    [SerializeField, TextArea(2, 4)] private string guiaModoVoz =
+        "Escuchando… diga: «Mostrar modelos», «Catarata», «Girar izquierda» o «Volver»";
+    [SerializeField] private bool iniciarEscuchaAutomaticaEnModoVoz = true;
+
     void Start()
     {
         // Estado inicial limpio al entrar a la escena
@@ -29,6 +46,59 @@ public class UIManager : MonoBehaviour
         GameManager.instance.OnMainMenu += ActivarPresentacionEstatica;
         GameManager.instance.OnItemsMenu += ActivarMenuDeItems;
         GameManager.instance.OnArPosition += ActivarArPosition;
+
+        // Aplicar el modo elegido en MenuPrincipal y reaplicarlo cada vez que
+        // se vuelve a la vista inicial (por ejemplo, tras un comando "volver").
+        AplicarModoInteraccion();
+        GameManager.instance.OnMainMenu += AplicarModoInteraccion;
+    }
+
+    private void AplicarModoInteraccion()
+    {
+        bool voz = ModoInteraccionStore.EsModoVoz;
+
+        if (botonVolverInicio != null)
+            botonVolverInicio.SetActive(!voz);
+
+        if (botonMostrarModelos != null)
+            botonMostrarModelos.SetActive(!voz);
+
+        if (textoGuia != null)
+            textoGuia.text = voz ? guiaModoVoz : guiaModoBotones;
+
+        var hud = FindAnyObjectByType<ARHUDManager>();
+        if (hud != null)
+            hud.AplicarModo(voz);
+
+        if (!voz)
+            return;
+
+        // Icono del micrófono en estado "encendido" sin disparar dos veces el reconocimiento.
+        if (botonMicrofono != null)
+            botonMicrofono.EstablecerEstado(true, controlarReconocimiento: false);
+
+        if (iniciarEscuchaAutomaticaEnModoVoz && AndroidVoiceRecognizer.Instance != null)
+            AndroidVoiceRecognizer.Instance.IniciarEscuchaAuto();
+
+        // Permite colocar modelos por voz sin haber abierto antes el menú de modelos.
+        var data = FindAnyObjectByType<DataManager>();
+        if (data != null)
+            data.EnsureButtonsCreated();
+    }
+
+    // Fallback de seguridad: en modo voz el botón de volver está oculto,
+    // así que el botón físico "Atrás" de Android vuelve al menú principal.
+    void Update()
+    {
+        if (!ModoInteraccionStore.EsModoVoz)
+            return;
+
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            var volver = FindAnyObjectByType<BotonVolverInicio>(FindObjectsInactive.Include);
+            if (volver != null)
+                volver.VolverAlInicio();
+        }
     }
 
     private void ActivarPresentacionEstatica()

@@ -18,6 +18,9 @@ public class MenuPrincipalManager : MonoBehaviour
     [Header("Panel instrucciones")]
     public GameObject panelInstrucciones;
 
+    [Header("Selector de modo de interacción")]
+    public PanelSeleccionModo panelSeleccionModo;
+
     void Start()
     {
         // Ocultar todo al inicio
@@ -99,6 +102,24 @@ public class MenuPrincipalManager : MonoBehaviour
     // ─── BOTÓN EMPEZAR ────────────────────────────
     public void IniciarAR()
     {
+        if (panelSeleccionModo == null)
+        {
+            // Fallback: si el modal no está cableado, se mantiene el flujo anterior.
+            CargarEscenaAR();
+            return;
+        }
+
+        panelSeleccionModo.Mostrar(OnModoElegido);
+    }
+
+    private void OnModoElegido(ModoInteraccion modo)
+    {
+        ModoInteraccionStore.Set(modo);
+        CargarEscenaAR();
+    }
+
+    private void CargarEscenaAR()
+    {
         DOTween.KillAll();
 
         Sequence salida = DOTween.Sequence();
@@ -115,7 +136,6 @@ public class MenuPrincipalManager : MonoBehaviour
             .DOScale(Vector3.zero, 0.2f));
         salida.OnComplete(() =>
         {
-            
             SceneManager.LoadScene("InterfazModelosOjosCompletos");
         });
     }

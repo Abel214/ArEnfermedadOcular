@@ -19,6 +19,14 @@ public class BotonMicrofonoController : MonoBehaviour
 
     void Start()
     {
+        // En modo "Puro comando de voz" el estado encendido lo define el modo,
+        // sin depender del orden de ejecución de Start() entre scripts.
+        if (ModoInteraccionStore.EsModoVoz)
+        {
+            EstablecerEstado(true, controlarReconocimiento: false);
+            return;
+        }
+
         // Estado inicial obligatorio: Apagado, texto visible y sin escuchar
         if (imagenIconoMicrofono != null && spriteMicOff != null)
         {
@@ -38,9 +46,31 @@ public class BotonMicrofonoController : MonoBehaviour
 
     public void AlternarEscucha()
     {
-        estaEscuchando = !estaEscuchando;
+        EstablecerEstado(!estaEscuchando);
+    }
 
-        if (estaEscuchando)
+    /// <summary>
+    /// Fija el estado del micrófono y, opcionalmente, controla el reconocedor nativo.
+    /// Se usa al entrar en modo "Puro comando de voz" para sincronizar el icono
+    /// con la escucha automática sin disparar dos veces el reconocimiento.
+    /// </summary>
+    public void EstablecerEstado(bool escuchando, bool controlarReconocimiento = true)
+    {
+        estaEscuchando = escuchando;
+        AplicarEstadoVisual(escuchando);
+
+        if (!controlarReconocimiento)
+            return;
+
+        if (escuchando)
+            AndroidVoiceRecognizer.Instance?.IniciarEscuchaManual();
+        else
+            AndroidVoiceRecognizer.Instance?.DetenerEscuchaManual();
+    }
+
+    private void AplicarEstadoVisual(bool escuchando)
+    {
+        if (escuchando)
         {
             // Cambiar a icono encendido
             if (imagenIconoMicrofono != null && spriteMicOn != null)
@@ -49,26 +79,16 @@ public class BotonMicrofonoController : MonoBehaviour
                 imagenIconoMicrofono.gameObject.SetActive(true);
             }
 
-            // Ocultar texto guía suavemente
-            //if (textoGuia != null)
-            //{
-              //  textoGuia.DOFade(0f, 0.3f);
-            //}
-
             // Activar halo de pulso
             if (anilloPulso != null)
                 anilloPulso.SetActive(true);
 
             // Animación de pulso continuo con DOTween
+            if (pulsoTween != null)
+                pulsoTween.Kill();
+
+            transform.localScale = Vector3.one;
             pulsoTween = transform.DOScale(1.12f, 0.5f).SetLoops(-1, LoopType.Yoyo);
-
-            // Activar el reconocimiento de voz manual en Android
-            if (AndroidVoiceRecognizer.Instance != null)
-            {
-                AndroidVoiceRecognizer.Instance.IniciarEscuchaManual();
-            }
-
-            Debug.Log("Micrófono activado por usuario: Escuchando comando...");
         }
         else
         {
@@ -92,17 +112,12 @@ public class BotonMicrofonoController : MonoBehaviour
 
             // Detener animación de pulso y regresar a escala normal
             if (pulsoTween != null)
-                pulsoTween.Kill();
-            
-            transform.localScale = Vector3.one;
-
-            // Detener el reconocimiento de voz
-            if (AndroidVoiceRecognizer.Instance != null)
             {
-                AndroidVoiceRecognizer.Instance.DetenerEscuchaManual();
+                pulsoTween.Kill();
+                pulsoTween = null;
             }
 
-            Debug.Log("Micrófono desactivado por usuario.");
+            transform.localScale = Vector3.one;
         }
     }
 }
