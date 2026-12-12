@@ -29,7 +29,10 @@ public class LocalizationManager : MonoBehaviour
         { "labeluniversidad", new string[] { "Universidad Nacional de Loja", "National University of Loja" } },
         { "titulo_app", new string[] { "AR ENFERMEDAD OCULAR", "AR OCULAR DISEASE" } },
         { "labelvolumen", new string[] { "100%", "100%" } },
-        { "btn_salida", new string[] { "Salida", "Exit" } }
+        { "btn_salida", new string[] { "Salida", "Exit" } },
+        { "label_comandos_voz", new string[] { "Comandos de voz", "Voice commands" } },
+        { "estado_activado", new string[] { "Activado", "Enabled" } },
+        { "estado_desactivado", new string[] { "Desactivado", "Disabled" } }
     };
 
     void Awake()

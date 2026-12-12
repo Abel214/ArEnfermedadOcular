@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using System.Collections;
 
 public class VoiceComanderManage : MonoBehaviour
 {
@@ -70,11 +68,6 @@ public class VoiceComanderManage : MonoBehaviour
         }
         // FIN DE NUEVOS COMANDOS
 
-        else if (comando.Contains("volver") || comando.Contains("salir")
-                 || comando.Contains("menu principal"))
-        {
-            StartCoroutine(VolverAlMenu());
-        }
         else if (comando.Contains("explotar") ||
          comando.Contains("separar") ||
          comando.Contains("capas"))
@@ -187,18 +180,6 @@ public class VoiceComanderManage : MonoBehaviour
         if (ModoInteraccionStore.EsModoVoz && AndroidVoiceRecognizer.Instance != null)
             UnityMainThreadDispatcher.Instance().Enqueue(() =>
                 AndroidVoiceRecognizer.Instance.IniciarEscuchaManual());
-    }
-
-    IEnumerator VolverAlMenu()
-    {
-        Debug.Log("Volviendo al menú principal...");
-
-        if (AndroidVoiceRecognizer.Instance != null)
-            AndroidVoiceRecognizer.Instance.DetenerEscuchaManual();
-
-        yield return new WaitForSeconds(0.5f);
-
-        SceneManager.LoadScene("MenuPrincipal");
     }
 
     void ColocarModeloPorNombre(string nombre)

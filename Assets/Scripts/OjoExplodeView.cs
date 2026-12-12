@@ -224,8 +224,15 @@ public class OjoExplodedView : MonoBehaviour
     {
         if (capas.Count == 0) return;
 
+        // Primer toque/orden con el modelo cerrado: explotar y empezar en Capa 1
+        // (antes se explotaba y saltaba directamente a Capa 2).
         if (!estaExplotado)
+        {
             ExplotarVista();
+            capaActual = 0;
+            ResaltarCapa(capaActual);
+            return;
+        }
 
         // Si actualmente estamos en Vista Interna,
         // el siguiente estado debe ser Capa 1.
@@ -265,8 +272,14 @@ public class OjoExplodedView : MonoBehaviour
     {
         if (capas.Count == 0) return;
 
+        // Primer toque/orden con el modelo cerrado: explotar y empezar en Capa 1.
         if (!estaExplotado)
+        {
             ExplotarVista();
+            capaActual = 0;
+            ResaltarCapa(capaActual);
+            return;
+        }
 
         // Si estamos en Vista Interna
         if (capaActual == capas.Count)
