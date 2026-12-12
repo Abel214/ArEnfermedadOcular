@@ -20,7 +20,6 @@ public class IgualarTamanoResponsive : MonoBehaviour
     private RectTransform propio;
     private Canvas canvasPropio;
     private Canvas canvasReferencia;
-    private Vector2 ultimoAplicado = new Vector2(-1f, -1f);
 
     private void Awake()
     {
@@ -31,8 +30,6 @@ public class IgualarTamanoResponsive : MonoBehaviour
 
     private void OnEnable()
     {
-        // Fuerza el recálculo al mostrarse.
-        ultimoAplicado = new Vector2(-1f, -1f);
         Aplicar();
     }
 
@@ -58,8 +55,10 @@ public class IgualarTamanoResponsive : MonoBehaviour
         // Mismo tamaño en píxeles: sizeDelta * escalaPropia = sizeReferencia * escalaReferencia.
         Vector2 destino = referencia.rect.size * (escalaReferencia / escalaPropia);
 
-        if ((destino - ultimoAplicado).sqrMagnitude < 0.01f) return;
-        ultimoAplicado = destino;
+        // Se compara con el tamaño ACTUAL (no con el último aplicado): si otro
+        // script o un cambio de escala lo dejó desfasado, se corrige igualmente.
+        if ((destino - propio.sizeDelta).sqrMagnitude < 0.01f) return;
+
         propio.sizeDelta = destino;
     }
 }

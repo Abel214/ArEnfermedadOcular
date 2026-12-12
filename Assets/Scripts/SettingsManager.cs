@@ -22,6 +22,12 @@ public class SettingsManager : MonoBehaviour
     public Button btnIngles;
     private string idiomaActual = "es";
 
+    [Header("Comandos de voz")]
+    [Tooltip("Botón que activa o desactiva el reconocimiento de voz (por defecto desactivado).")]
+    public Button btnComandosVoz;
+    [Tooltip("Texto del botón anterior: 'Activado' / 'Desactivado'.")]
+    public TMP_Text textoComandosVoz;
+
     [Header("Info App")]
     public TMP_Text labelVersion;
     public TMP_Text labelAutor;
@@ -56,6 +62,7 @@ public class SettingsManager : MonoBehaviour
 
         // 2. Aplicar estilos visuales iniciales de los botones instantáneamente
         ActualizarBotonesIdiomaVisual();
+        ActualizarBotonComandosVoz();
     }
 
     void Start()
@@ -68,6 +75,9 @@ public class SettingsManager : MonoBehaviour
         // Vincular los clics de los botones de idioma de manera segura
         if (btnEspanol != null) btnEspanol.onClick.AddListener(SeleccionarEspanol);
         if (btnIngles != null) btnIngles.onClick.AddListener(SeleccionarIngles);
+
+        // Activar/desactivar comandos de voz (por defecto desactivados)
+        if (btnComandosVoz != null) btnComandosVoz.onClick.AddListener(AlternarComandosVoz);
 
         // Ocultar panel al inicio de forma segura
         if (panelSettings != null) panelSettings.SetActive(false);
@@ -157,6 +167,73 @@ public class SettingsManager : MonoBehaviour
 #endif
     }
 
+    // ─── COMANDOS DE VOZ ──────────────────────────
+
+    /// <summary>
+    /// Activa o desactiva los comandos de voz desde Configuración.
+    /// Al activarlos se solicita el permiso del micrófono al sistema.
+    /// </summary>
+    public void AlternarComandosVoz()
+    {
+        EstablecerComandosVoz(!ModoInteraccionStore.EsModoVoz);
+    }
+
+    public void EstablecerComandosVoz(bool habilitar)
+    {
+        ModoInteraccionStore.HabilitarVoz(habilitar);
+
+        if (habilitar)
+            SolicitarPermisoMicrofono();
+
+        ActualizarBotonComandosVoz();
+
+        Debug.Log(habilitar
+            ? "Comandos de voz habilitados."
+            : "Comandos de voz deshabilitados.");
+    }
+
+    private void SolicitarPermisoMicrofono()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(
+                UnityEngine.Android.Permission.Microphone))
+            return;
+
+        var callbacks = new UnityEngine.Android.PermissionCallbacks();
+        callbacks.PermissionGranted += _ =>
+            Debug.Log("Permiso de micrófono concedido.");
+
+        // Si el usuario niega el permiso, los comandos de voz no pueden funcionar:
+        // se revierte la opción para que el botón no muestre un estado falso.
+        callbacks.PermissionDenied += _ =>
+        {
+            Debug.LogWarning("Permiso de micrófono denegado: comandos de voz desactivados.");
+            ModoInteraccionStore.HabilitarVoz(false);
+            ActualizarBotonComandosVoz();
+        };
+
+        UnityEngine.Android.Permission.RequestUserPermission(
+            UnityEngine.Android.Permission.Microphone, callbacks);
+#endif
+    }
+
+    void ActualizarBotonComandosVoz()
+    {
+        bool activo = ModoInteraccionStore.EsModoVoz;
+
+        if (textoComandosVoz != null)
+            textoComandosVoz.text = LocalizationManager.GetText(
+                activo ? "estado_activado" : "estado_desactivado");
+
+        if (btnComandosVoz == null) return;
+
+        UnityEngine.UI.Image img = btnComandosVoz.GetComponent<UnityEngine.UI.Image>();
+        Outline outline = btnComandosVoz.GetComponent<Outline>();
+
+        if (img != null) img.color = activo ? colorFondoActivo : colorFondoInactivo;
+        if (outline != null) outline.effectColor = activo ? colorBordeActivo : colorBordeInactivo;
+    }
+
     // ─── IDIOMA ───────────────────────────────────
 
     public void SeleccionarEspanol()
@@ -168,6 +245,7 @@ public class SettingsManager : MonoBehaviour
 
         // Refrescar automáticamente todos los textos de la interfaz al cambiar a español
         LocalizationManager.ActualizarTodosLosTextos();
+        ActualizarBotonComandosVoz();
 
         UnityEngine.Debug.Log("Idioma: Español");
     }
@@ -181,6 +259,7 @@ public class SettingsManager : MonoBehaviour
 
         // Refrescar automáticamente todos los textos de la interfaz al cambiar a inglés
         LocalizationManager.ActualizarTodosLosTextos();
+        ActualizarBotonComandosVoz();
 
         UnityEngine.Debug.Log("Idioma: Inglés");
     }

@@ -32,9 +32,9 @@ public class UIManager : MonoBehaviour
     [Tooltip("Texto guía de la vista inicial (Txt_instrucciones).")]
     [SerializeField] private TMP_Text textoGuia;
     [SerializeField, TextArea(2, 4)] private string guiaModoBotones =
-        "Presione el ícono del micrófono y diga: «Mostrar modelos», o haga click en el ícono del ojo";
+        "Toque el ícono del ojo para ver los modelos disponibles";
     [SerializeField, TextArea(2, 4)] private string guiaModoVoz =
-        "Escuchando… diga: «Mostrar modelos», «Catarata», «Girar izquierda» o «Volver»";
+        "Escuchando… diga: «Mostrar modelos», «Catarata» o «Girar izquierda». Para volver, use la flecha superior.";
     [SerializeField] private bool iniciarEscuchaAutomaticaEnModoVoz = true;
 
     void Start()
@@ -57,21 +57,46 @@ public class UIManager : MonoBehaviour
     {
         bool voz = ModoInteraccionStore.EsModoVoz;
 
+        // La flecha de volver se mantiene visible en los dos modos: es la salida
+        // para regresar a Configuración y desactivar los comandos de voz.
         if (botonVolverInicio != null)
-            botonVolverInicio.SetActive(!voz);
+            botonVolverInicio.SetActive(true);
 
         if (botonMostrarModelos != null)
             botonMostrarModelos.SetActive(!voz);
 
+        // El micrófono solo se muestra en modo voz. En modo botones queda oculto
+        // y apagado: no se pide permiso ni se inicia la escucha.
+        if (botonMicrofono != null)
+        {
+            botonMicrofono.gameObject.SetActive(voz);
+
+            if (!voz)
+                botonMicrofono.EstablecerEstado(false, controlarReconocimiento: false);
+        }
+
         if (textoGuia != null)
+        {
+            // Al volver a la vista inicial el texto pudo quedar con alpha 0
+            // (tras colocar un modelo o tocar el micrófono). Se restaura siempre.
+            textoGuia.DOKill();
+            textoGuia.gameObject.SetActive(true);
+            textoGuia.alpha = 0.8f;
             textoGuia.text = voz ? guiaModoVoz : guiaModoBotones;
+        }
 
         var hud = FindAnyObjectByType<ARHUDManager>();
         if (hud != null)
             hud.AplicarModo(voz);
 
         if (!voz)
+        {
+            // Seguridad: si quedó una sesión de escucha abierta, se cierra.
+            if (AndroidVoiceRecognizer.Instance != null)
+                AndroidVoiceRecognizer.Instance.DetenerEscuchaManual();
+
             return;
+        }
 
         // Icono del micrófono en estado "encendido" sin disparar dos veces el reconocimiento.
         if (botonMicrofono != null)

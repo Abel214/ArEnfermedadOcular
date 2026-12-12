@@ -36,6 +36,10 @@ public class ARInteractionManager : MonoBehaviour
     private bool isDragging;
     private bool isOverUi;
 
+    // Flechas de capas: se atenúan mientras el usuario mueve/rota el modelo.
+    private ControlesCapasUI controlesCapas;
+    private bool interaccionModeloActiva;
+
     // Variables para gestos con dos dedos
     private float initialPinchDistance; // Para zoom
     private Vector3 initialScale; // Escala inicial
@@ -85,10 +89,18 @@ public class ARInteractionManager : MonoBehaviour
     void Start()
     {
         aRRaycastManager = FindAnyObjectByType<ARRaycastManager>();
+        controlesCapas = FindAnyObjectByType<ControlesCapasUI>();
     }
 
     void Update()
     {
+        // Al levantar todos los dedos, las flechas de capas vuelven a su opacidad normal.
+        if (interaccionModeloActiva && Touch.activeFingers.Count == 0)
+        {
+            interaccionModeloActiva = false;
+            controlesCapas?.Restaurar();
+        }
+
         // ═══════════════════════════════════════════════════════
         // MODO COLOCACIÓN INICIAL
         // ═══════════════════════════════════════════════════════
@@ -144,6 +156,7 @@ public class ARInteractionManager : MonoBehaviour
                     itemSelect = null;
                     isDragging = true;
                     lastTouchPosition = touchPosition;
+                    MarcarInteraccionModelo();
                     if (GameManager.instance != null)
                         GameManager.instance.ArPosition();
                     Debug.Log("Objeto seleccionado: " + item3Dmodel.name);
@@ -160,6 +173,8 @@ public class ARInteractionManager : MonoBehaviour
                 // Inicializar valores al comenzar el gesto
                 if (touch.phase == TouchPhase.Began || touchTwo.phase == TouchPhase.Began)
                 {
+                    MarcarInteraccionModelo();
+
                     // Para ZOOM
                     initialPinchDistance = Vector2.Distance(touch.screenPosition, touchTwo.screenPosition);
                     initialScale = item3Dmodel.transform.localScale;
@@ -236,6 +251,20 @@ public class ARInteractionManager : MonoBehaviour
 
     private GameObject itemSelect;
 
+    /// <summary>
+    /// Marca que el usuario está moviendo/rotando/haciendo zoom al modelo, para
+    /// que las flechas de capas bajen su opacidad y no estorben.
+    /// </summary>
+    private void MarcarInteraccionModelo()
+    {
+        interaccionModeloActiva = true;
+
+        if (controlesCapas == null)
+            controlesCapas = FindAnyObjectByType<ControlesCapasUI>();
+
+        controlesCapas?.Atenuar();
+    }
+
     public bool IsTapOverUI(Vector2 touchPosition)
     {
         if (EventSystem.current == null) return false;
@@ -292,6 +321,9 @@ public class ARInteractionManager : MonoBehaviour
             // de eliminar/captura y el toque en pantalla para volver a mostrarlos.
             FindAnyObjectByType<ARHUDManager>()?.OnModeloColocado();
 
+            // Mostrar las flechas para recorrer las capas del modelo (modo botones).
+            FindAnyObjectByType<ControlesCapasUI>()?.MostrarPara(item3Dmodel);
+
             Debug.Log("Posición del modelo aprobada y fijada correctamente en el entorno AR.");
         }
     }
@@ -312,12 +344,16 @@ public class ARInteractionManager : MonoBehaviour
         itemSelect = null;
         isDragging = false;
         isPlacingMode = false;
+        interaccionModeloActiva = false;
         ClearActiveItem();
 
         // Resetear el HUD: al eliminarse el modelo, los botones de
         // eliminar/captura se ocultan y el toque no debe volver a mostrarlos
         // hasta que se coloque y apruebe otro modelo.
         FindAnyObjectByType<ARHUDManager>()?.OnModeloEliminado();
+
+        // Sin modelo activo no hay capas que recorrer.
+        FindAnyObjectByType<ControlesCapasUI>()?.Ocultar();
 
         if (GameManager.instance != null)
             GameManager.instance.ItemsMenu();

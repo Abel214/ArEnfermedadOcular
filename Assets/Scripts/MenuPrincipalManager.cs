@@ -18,9 +18,6 @@ public class MenuPrincipalManager : MonoBehaviour
     [Header("Panel instrucciones")]
     public GameObject panelInstrucciones;
 
-    [Header("Selector de modo de interacción")]
-    public PanelSeleccionModo panelSeleccionModo;
-
     void Start()
     {
         // Ocultar todo al inicio
@@ -65,11 +62,11 @@ public class MenuPrincipalManager : MonoBehaviour
 
         seq.AppendInterval(0.2f);
 
-        // Botones aparecen uno por uno
-        seq.Append(btnTutorial.transform
+        // Botones aparecen uno por uno: primero Empezar y después Tutorial
+        seq.Append(btnEmpezar.transform
             .DOScale(Vector3.one, 0.3f)
             .SetEase(Ease.OutBack));
-        seq.Append(btnEmpezar.transform
+        seq.Append(btnTutorial.transform
             .DOScale(Vector3.one, 0.3f)
             .SetEase(Ease.OutBack));
         seq.Append(btnSalida.transform
@@ -102,19 +99,8 @@ public class MenuPrincipalManager : MonoBehaviour
     // ─── BOTÓN EMPEZAR ────────────────────────────
     public void IniciarAR()
     {
-        if (panelSeleccionModo == null)
-        {
-            // Fallback: si el modal no está cableado, se mantiene el flujo anterior.
-            CargarEscenaAR();
-            return;
-        }
-
-        panelSeleccionModo.Mostrar(OnModoElegido);
-    }
-
-    private void OnModoElegido(ModoInteraccion modo)
-    {
-        ModoInteraccionStore.Set(modo);
+        // El modo de interacción ya viene de Configuración (por defecto botones;
+        // el usuario puede habilitar comandos de voz allí).
         CargarEscenaAR();
     }
 

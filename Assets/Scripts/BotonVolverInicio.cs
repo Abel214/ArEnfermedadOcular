@@ -18,16 +18,32 @@ public class BotonVolverInicio : MonoBehaviour
         transform.localScale = Vector3.one;
         transform.DOPunchScale(Vector3.one * 0.08f, 0.2f, 6, 0.6f);
 
-        // Cortar la voz del asistente para que no siga hablando al cambiar de escena.
-        var tts = FindAnyObjectByType<OllamaVoice.TextToSpeechService>(FindObjectsInactive.Include);
-        if (tts != null && tts.IsSpeaking)
-            tts.Stop();
-
-        // Detener el reconocimiento de voz antes de salir.
-        if (AndroidVoiceRecognizer.Instance != null)
-            AndroidVoiceRecognizer.Instance.DetenerEscuchaManual();
-
+        // Se solicita el cambio de escena ANTES de la limpieza: así el botón
+        // vuelve al menú aunque el TTS o el reconocedor nativo fallen al cerrarse.
         Debug.Log("Volviendo al menú principal desde el botón.");
         SceneManager.LoadScene(escenaInicio);
+
+        // Cortar la voz del asistente para que no siga hablando al cambiar de escena.
+        try
+        {
+            var tts = FindAnyObjectByType<OllamaVoice.TextToSpeechService>(FindObjectsInactive.Include);
+            if (tts != null && tts.IsSpeaking)
+                tts.Stop();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("No se pudo detener el TTS: " + e.Message);
+        }
+
+        // Detener el reconocimiento de voz (en modo voz está activo).
+        try
+        {
+            if (AndroidVoiceRecognizer.Instance != null)
+                AndroidVoiceRecognizer.Instance.DetenerEscuchaManual();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("No se pudo detener el reconocimiento: " + e.Message);
+        }
     }
 }

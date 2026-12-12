@@ -14,8 +14,9 @@ public class AndroidVoiceRecognizer : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
-            Permission.RequestUserPermission(Permission.Microphone);
+        // El permiso del micrófono NO se pide al entrar a la escena: se pide al
+        // habilitar los comandos de voz desde Configuración (SettingsManager) o,
+        // como respaldo, al iniciar la escucha automática en modo voz.
     }
 
     void Start()
@@ -51,6 +52,11 @@ public class AndroidVoiceRecognizer : MonoBehaviour
     private System.Collections.IEnumerator IniciarEscuchaAutoRutina()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
+        // Respaldo: si el usuario habilitó la voz pero aún no dio el permiso,
+        // se solicita aquí (solo en modo voz, que es cuando se llega a este punto).
+        if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            Permission.RequestUserPermission(Permission.Microphone);
+
         float t = 0f;
         while (!Permission.HasUserAuthorizedPermission(Permission.Microphone) && t < 5f)
         {
@@ -67,8 +73,26 @@ public class AndroidVoiceRecognizer : MonoBehaviour
 
     private void StopListeningNative()
     {
-        speechRecognizer?.Call("stopListening");
-        speechRecognizer?.Call("destroy");
+        // Las llamadas al SpeechRecognizer nativo pueden fallar si el objeto ya
+        // fue destruido (por ejemplo, al tocar "volver" mientras escucha).
+        try
+        {
+            speechRecognizer?.Call("stopListening");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("Error al detener el reconocimiento: " + e.Message);
+        }
+
+        try
+        {
+            speechRecognizer?.Call("destroy");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("Error al destruir el reconocedor: " + e.Message);
+        }
+
         speechRecognizer = null;
         isListening = false;
     }
